@@ -1,5 +1,5 @@
 // Bump VERSION whenever a served file changes.
-const VERSION = 1;
+const VERSION = 2;
 const PREFIXE = 'munchcount-';
 const CACHE = PREFIXE + VERSION;
 const FICHIERS = [
@@ -7,7 +7,11 @@ const FICHIERS = [
   './index.html',
   './style.css',
   './app.js',
+  './fonts/almendra.woff2',
+  './fonts/jersey-10.woff2',
+  './img/walnut.webp',
   './manifest.webmanifest',
+  './icons/icon.svg',
   './icons/icon-180.png',
   './icons/icon-192.png',
   './icons/icon-512.png',

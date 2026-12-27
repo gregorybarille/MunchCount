@@ -5,11 +5,12 @@
 <title>MunchCount</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Compteur de niveaux et d’équipement pour vos parties de Munchkin.">
-<meta name="theme-color" content="#14231e">
+<meta name="theme-color" content="#f7f7f5">
 <meta name="apple-mobile-web-app-title" content="MunchCount">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icons/icon-192.png">
+<link rel="icon" href="./icons/icon-192.png" sizes="192x192">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <link rel="stylesheet" href="./style.css">
 <script src="./app.js" defer></script>
@@ -17,7 +18,10 @@
 <body>
 
 <main id="setup" class="view" hidden>
-  <h1 data-t="nouvellePartie"></h1>
+  <header>
+    <h1 data-t="nouvellePartie"></h1>
+    <button type="button" class="round half" data-look data-l="apparence"></button>
+  </header>
   <div class="count">
     <span id="count-label" data-t="nombreJoueurs"></span>
     <div class="stepper" role="group" aria-labelledby="count-label">
@@ -41,9 +45,10 @@
 
 <main id="board" class="view" hidden>
   <header>
-    <h1>MunchCount</h1>
-    <button type="button" id="help-open" class="round" data-l="aide">?</button>
     <button type="button" id="new-game" data-t="nouvellePartie"></button>
+    <h1 class="unseen">MunchCount</h1>
+    <button type="button" class="round half" data-look data-l="apparence"></button>
+    <button type="button" id="help-open" class="round" data-l="aide">?</button>
   </header>
   <p id="hint" data-t="astuce"></p>
   <div class="row heads" aria-hidden="true">
@@ -59,6 +64,23 @@
   </header>
   <nav id="topics"></nav>
   <div id="help-body" tabindex="-1"></div>
+</dialog>
+
+<dialog id="look" class="sheet" aria-labelledby="look-title">
+  <h2 id="look-title" data-t="apparence"></h2>
+  <fieldset>
+    <legend data-t="theme"></legend>
+    <label><input type="radio" name="theme" value="plat"><span data-t="themePlat"></span></label>
+    <label><input type="radio" name="theme" value="rpg"><span data-t="themeRpg"></span></label>
+    <label><input type="radio" name="theme" value="pixel"><span data-t="themePixel"></span></label>
+  </fieldset>
+  <fieldset>
+    <legend data-t="mode"></legend>
+    <label><input type="radio" name="mode" value="auto"><span data-t="modeAuto"></span></label>
+    <label><input type="radio" name="mode" value="clair"><span data-t="modeClair"></span></label>
+    <label><input type="radio" name="mode" value="sombre"><span data-t="modeSombre"></span></label>
+  </fieldset>
+  <button type="button" data-close class="primary" data-t="fermer"></button>
 </dialog>
 
 <dialog id="confirm" class="sheet" aria-labelledby="confirm-title">
