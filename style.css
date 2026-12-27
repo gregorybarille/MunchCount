@@ -6,7 +6,7 @@
   --bg: #f7f7f5; --surface: #e9e9e6; --line: #cfcfca;
   --text: #222220; --dim: #5f5f5b;
   --accent: #222220; --on-accent: #fff; --alert: #b3261e;
-  --die: #fff; --die-ink: #222220; --gear: #e9e9e6; --gear-ink: #222220;
+  --die: #fff; --die-ink: #222220; --gear: var(--die); --gear-ink: var(--die-ink);
   --r: 12px; --round: 50%;
   --body: system-ui, -apple-system, sans-serif;
   --title: var(--body);
@@ -16,7 +16,7 @@
   --bg: #171717; --surface: #2a2a2a; --line: #484848;
   --text: #ededeb; --dim: #a9a9a5;
   --accent: #ededeb; --on-accent: #171717; --alert: #ffb4a2;
-  --die: #2a2a2a; --die-ink: #ededeb; --gear: #171717; --gear-ink: #ededeb;
+  --die: #2a2a2a; --die-ink: #ededeb; --gear: var(--die); --gear-ink: var(--die-ink);
   color-scheme: dark;
 }
 /* Aventure and Pixel share one palette. */
@@ -127,7 +127,6 @@ button:disabled { opacity: .4; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .force { text-align: center; font-family: var(--title); font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.row.ten .force { background: var(--accent); color: var(--on-accent); border-radius: var(--r); }
 
 /* A die: flat at rest, a cube while it turns (see render in app.js).
    --side is its smaller side. */
@@ -146,6 +145,10 @@ button:disabled { opacity: .4; }
   font-variant-numeric: tabular-nums;
 }
 .gear .face { background: var(--gear); color: var(--gear-ink); }
+/* Level matters most: it alone gets the accent. */
+.row.ten .level { --die: var(--accent); --die-ink: var(--on-accent); }
+/* The light brown accent would pass for an equipment die: gold in both modes. */
+:is([data-theme=rpg], [data-theme=pixel]) .row.ten .level { --die: #d9a046; --die-ink: #24130a; }
 
 /* Dialogs */
 dialog { border: 0; padding: 0; color: var(--text); background: var(--bg); }
