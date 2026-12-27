@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>MunchCount</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Compteur de niveaux et d’équipement pour vos parties de Munchkin.">
+<meta name="theme-color" content="#14231e">
+<meta name="apple-mobile-web-app-title" content="MunchCount">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<link rel="stylesheet" href="./style.css">
+<script src="./app.js" defer></script>
+</head>
+<body>
+
+<main id="setup" class="view" hidden>
+  <h1 data-t="nouvellePartie"></h1>
+  <div class="count">
+    <span id="count-label" data-t="nombreJoueurs"></span>
+    <div class="stepper" role="group" aria-labelledby="count-label">
+      <button type="button" id="less" data-l="moinsJoueurs">−</button>
+      <output id="count"></output>
+      <button type="button" id="more" data-l="plusJoueurs">+</button>
+    </div>
+  </div>
+  <form id="names" autocomplete="off" novalidate>
+    <div id="fields"></div>
+    <section id="known">
+      <h2 data-t="joueursConnus"></h2>
+      <div id="chips"></div>
+    </section>
+    <div class="actions">
+      <button type="submit" id="start" class="primary" data-t="commencer"></button>
+      <button type="button" id="back" data-t="retourPartie"></button>
+    </div>
+  </form>
+</main>
+
+<main id="board" class="view" hidden>
+  <header>
+    <h1>MunchCount</h1>
+    <button type="button" id="help-open" class="round" data-l="aide">?</button>
+    <button type="button" id="new-game" data-t="nouvellePartie"></button>
+  </header>
+  <p id="hint" data-t="astuce"></p>
+  <div class="row heads" aria-hidden="true">
+    <span></span><span data-t="niveau"></span><span data-t="equipement"></span><span data-t="force"></span>
+  </div>
+  <div id="rows"></div>
+</main>
+
+<dialog id="help" aria-labelledby="help-title">
+  <header>
+    <h1 id="help-title" data-t="aideTitre"></h1>
+    <button type="button" id="help-close" data-t="fermer"></button>
+  </header>
+  <nav id="topics"></nav>
+  <div id="help-body" tabindex="-1"></div>
+</dialog>
+
+<dialog id="confirm" class="sheet" aria-labelledby="confirm-title">
+  <h2 id="confirm-title" data-t="confirmerTitre"></h2>
+  <p data-t="confirmerTexte"></p>
+  <button type="button" id="same" class="primary" data-t="memesJoueurs"></button>
+  <button type="button" id="change" data-t="changerJoueurs"></button>
+  <button type="button" data-close data-t="annuler"></button>
+</dialog>
+
+<dialog id="forget" class="sheet" aria-labelledby="forget-title">
+  <h2 id="forget-title"></h2>
+  <button type="button" id="forget-yes" class="primary" data-t="oublier"></button>
+  <button type="button" data-close data-t="annuler"></button>
+</dialog>
+
+<dialog id="ten" class="sheet" aria-labelledby="ten-title">
+  <h2 id="ten-title"></h2>
+  <p data-t="rappelDix"></p>
+  <button type="button" data-close class="primary" data-t="continuer"></button>
+  <button type="button" id="ten-new" data-t="nouvellePartie"></button>
+</dialog>
+
+</body>
+</html>
