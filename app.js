@@ -446,16 +446,21 @@ class Die {
       next.textContent = front < this.max ? front + 1 : '';
       prev.textContent = front > this.min ? front - 1 : '';
     }
-    // Seen from the front, a cube at angle a shows its two faces in proportion cos a : sin a.
-    const a = reduced.matches ? 0 : Math.abs(turn) * Math.PI / 2;
-    const part = Math.sin(a) / (Math.sin(a) + Math.cos(a));
-    const squash = (f, edge, size) => {
-      f.style.transformOrigin = edge;
-      f.style.transform = `scaleY(${size})`;
+    // A cube turning around its horizontal axis. It steps back while turning, so its
+    // corners stay near its box.
+    const h = this.el.clientHeight;
+    const angle = reduced.matches ? 0 : turn * 90;
+    const rad = Math.abs(angle) * Math.PI / 180;
+    const size = (Math.cos(rad) + Math.sin(rad)) ** -.7;
+    const place = (f, a) => {
+      f.style.visibility = Math.abs(a) < 90 ? '' : 'hidden';
+      f.style.transform = a === 0 ? '' : `perspective(${h * 4}px) scale(${size}) translateZ(${-h / 2}px) rotateX(${a}deg) translateZ(${h / 2}px)`;
+      f.style.setProperty('--shade', .4 * Math.sin(Math.abs(a) * Math.PI / 180));
     };
-    squash(face, turn > 0 ? 'top' : 'bottom', 1 - part);
-    squash(next, 'bottom', turn > 0 ? part : 0);
-    squash(prev, 'top', turn < 0 ? part : 0);
+    place(face, angle);
+    place(next, angle - 90);
+    place(prev, angle + 90);
+    this.el.classList.toggle('rolling', angle !== 0);
   }
 }
 
@@ -601,5 +606,13 @@ document.addEventListener('pointerup', requestWakeLock);
 if (state.game) showBoard(); else showSetup();
 
 if ('serviceWorker' in navigator) {
+  // A new version took over while the old page was showing: load it now, not at the next visit.
+  // Never when it would lose something: typed names, a swipe, an open dialog, an unsaved game.
+  if (navigator.serviceWorker.controller) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      const busy = !$('setup').hidden || document.querySelector('dialog[open], .rolling');
+      if (!busy && localStorage.getItem(CLE) === JSON.stringify(state)) location.reload();
+    }, { once: true });
+  }
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
