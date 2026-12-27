@@ -129,14 +129,16 @@ button:disabled { opacity: .4; }
 .force { text-align: center; font-family: var(--title); font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .row.ten .force { background: var(--accent); color: var(--on-accent); border-radius: var(--r); }
 
-/* A die: turning squashes one face while the next one unfolds, always inside its box.
-   Flat on purpose: WebKit drops the incoming face of a 3D cube. --side is its smaller side. */
+/* A die: flat at rest, a cube while it turns (see render in app.js).
+   --side is its smaller side. */
 .die {
   position: relative; height: 100%; min-width: 64px;
   touch-action: none; cursor: ns-resize;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
+.die.rolling { z-index: 2; }
 .cube { position: absolute; inset: 0; }
+.face::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; background: #000; opacity: var(--shade, 0); }
 .face {
   position: absolute; inset: 0; display: grid; place-items: center;
   border: 2px solid var(--line); border-radius: var(--r); color: var(--die-ink); background: var(--die);
