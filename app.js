@@ -30,6 +30,15 @@ const TEXTE = {
   continuer: 'Continuer',
   niveauDe: 'Niveau de {nom}',
   equipementDe: 'Équipement de {nom}',
+  apparence: 'Apparence',
+  theme: 'Thème',
+  themePlat: 'Simple',
+  themeRpg: 'Aventure',
+  themePixel: 'Pixel',
+  mode: 'Luminosité',
+  modeAuto: 'Auto',
+  modeClair: 'Clair',
+  modeSombre: 'Sombre',
 };
 
 const AIDE = [
@@ -87,15 +96,18 @@ const COULEURS = [
   '#1F6FBF', '#4B4FC4', '#8E3BB5', '#C2286F', '#7A4A2E', '#546570',
 ];
 const JOUEURS_MIN = 2, JOUEURS_MAX = 8, NOMS_MAX = 30;
-const PAS = 48;          // px of travel for one step of a die
+const THEMES = ['plat', 'rpg', 'pixel'], MODES = ['auto', 'clair', 'sombre'];
+const PAS = 64;          // px of travel for one step of a die
 const SEUIL_TAP = 8;     // px below which a touch is a tap
 const APPUI_LONG = 500;  // ms
+const RESSORT = 9;       // speed of a turning die: one step takes about half a second
 const CLE = 'munchcount.v1';
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 const same = (a, b) => a.localeCompare(b, 'fr', { sensitivity: 'accent' }) === 0;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const darkPhone = matchMedia('(prefers-color-scheme: dark)');
 
 // French typography: no line break before ! ? : ; » nor after «, nor inside 1 000.
 const typo = (s) => s.replace(/ ([!?:;»=])/g, '\u00a0$1').replace(/« /g, '«\u00a0')
@@ -114,7 +126,7 @@ function el(tag, className, text) {
 const state = load();
 
 function load() {
-  const s = { version: 1, knownNames: [], lastPlayerCount: 4, hintSeen: false, game: null };
+  const s = { version: 1, knownNames: [], lastPlayerCount: 4, hintSeen: false, theme: 'plat', mode: 'auto', game: null };
   try {
     const raw = JSON.parse(localStorage.getItem(CLE));
     if (!raw || raw.version !== 1) return s;
@@ -126,6 +138,8 @@ function load() {
     }
     s.lastPlayerCount = clamp(Math.round(raw.lastPlayerCount) || 4, JOUEURS_MIN, JOUEURS_MAX);
     s.hintSeen = raw.hintSeen === true;
+    if (THEMES.includes(raw.theme)) s.theme = raw.theme;
+    if (MODES.includes(raw.mode)) s.mode = raw.mode;
     const players = raw.game && raw.game.players;
     if (Array.isArray(players) && players.length >= JOUEURS_MIN
         && players.length <= JOUEURS_MAX && players.every(name)) {
@@ -144,6 +158,16 @@ function load() {
 
 function save() {
   try { localStorage.setItem(CLE, JSON.stringify(state)); } catch { /* keep playing unsaved */ }
+}
+
+/* ---------- Theme ---------- */
+
+function applyLook() {
+  const root = document.documentElement;
+  const dark = state.mode === 'sombre' || (state.mode === 'auto' && darkPhone.matches);
+  root.dataset.theme = state.theme;
+  root.dataset.mode = dark ? 'sombre' : 'clair';
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(root).backgroundColor;
 }
 
 /* ---------- Players ---------- */
@@ -290,6 +314,7 @@ class Die {
   constructor({ className, label, min, max, value, onShow, onCommit }) {
     Object.assign(this, { min, max, value, onShow, onCommit });
     this.pos = value;      // shown position, fractional while turning
+    this.speed = 0;        // steps per second
     this.pointer = null;
     this.frame = 0;
 
@@ -318,7 +343,7 @@ class Die {
       if (d) { e.preventDefault(); this.step(d); }
     });
     new ResizeObserver(() => {
-      this.el.style.setProperty('--h', this.el.clientHeight + 'px');
+      this.el.style.setProperty('--side', Math.min(this.el.clientHeight, this.el.clientWidth) + 'px');
       this.render();
     }).observe(this.el);
 
@@ -343,6 +368,7 @@ class Die {
     const dy = this.startY - e.clientY;
     if (!this.dragging && Math.abs(dy) < SEUIL_TAP) return;
     this.dragging = true;
+    this.speed = 0;
     cancelAnimationFrame(this.frame);
     const pos = this.value + dy / PAS;
     const inside = clamp(pos, this.min, this.max);
@@ -370,7 +396,7 @@ class Die {
 
   step(d) {
     const value = clamp(this.value + d, this.min, this.max);
-    if (value === this.value) this.pos = value + d * .2;  // nudge at a limit
+    if (value === this.value) { this.pos = value + d * .2; this.speed = 0; }  // nudge at a limit
     this.commit(value, false);
   }
 
@@ -385,13 +411,21 @@ class Die {
 
   settle() {
     cancelAnimationFrame(this.frame);
-    if (reduced.matches) { this.pos = this.value; this.render(); return; }
+    if (reduced.matches) { this.pos = this.value; this.speed = 0; this.render(); return; }
     let last = performance.now();
     const tick = (now) => {
       const dt = Math.min(.05, Math.max(0, now - last) / 1000);
       last = now;
-      this.pos += (this.value - this.pos) * (1 - Math.exp(-dt * 16));
-      if (Math.abs(this.value - this.pos) < .004) this.pos = this.value;
+      // Critically damped spring: starts gently, never bounces, keeps its speed on quick taps.
+      const gap = this.pos - this.value;
+      const pull = this.speed + RESSORT * gap;
+      const fade = Math.exp(-RESSORT * dt);
+      this.pos = this.value + (gap + pull * dt) * fade;
+      this.speed = (this.speed - RESSORT * pull * dt) * fade;
+      if (Math.abs(this.value - this.pos) < .004 && Math.abs(this.speed) < .05) {
+        this.pos = this.value;
+        this.speed = 0;
+      }
       this.render();
       if (this.pos !== this.value) this.frame = requestAnimationFrame(tick);
     };
@@ -402,23 +436,26 @@ class Die {
   render() {
     const front = clamp(Math.round(this.pos), this.min, this.max);
     const turn = this.pos - front;
+    const [prev, next, face] = this.faces;
     if (front !== this.front) {
       if (reduced.matches && this.front !== undefined) {
         this.cube.animate([{ opacity: .3 }, { opacity: 1 }], 150);
       }
       this.front = front;
-      const [prev, next, face] = this.faces;
       face.textContent = front;
       next.textContent = front < this.max ? front + 1 : '';
       prev.textContent = front > this.min ? front - 1 : '';
     }
-    this.el.classList.toggle('rolling', turn !== 0);
-    const angle = reduced.matches ? 0 : turn * 90;
-    this.cube.style.transform = `translateZ(calc(var(--h) / -2)) rotateX(${angle}deg)`;
-    const shade = (a) => `brightness(${1 - .45 * Math.abs(Math.sin(a * Math.PI / 180))})`;
-    this.faces[0].style.filter = shade(90 + angle);
-    this.faces[1].style.filter = shade(angle - 90);
-    this.faces[2].style.filter = angle ? shade(angle) : '';
+    // Seen from the front, a cube at angle a shows its two faces in proportion cos a : sin a.
+    const a = reduced.matches ? 0 : Math.abs(turn) * Math.PI / 2;
+    const part = Math.sin(a) / (Math.sin(a) + Math.cos(a));
+    const squash = (f, edge, size) => {
+      f.style.transformOrigin = edge;
+      f.style.transform = `scaleY(${size})`;
+    };
+    squash(face, turn > 0 ? 'top' : 'bottom', 1 - part);
+    squash(next, 'bottom', turn > 0 ? part : 0);
+    squash(prev, 'top', turn < 0 ? part : 0);
   }
 }
 
@@ -437,10 +474,8 @@ function buildRow(p) {
   const row = el('div', 'row');
   row.style.setProperty('--c', p.color);
 
-  const who = el('div', 'who');
-  const avatar = el('div', 'avatar', [...p.name].slice(0, 2).join(''));
-  avatar.setAttribute('aria-hidden', 'true');
-  who.append(avatar, el('div', 'name', p.name));
+  const avatar = el('div', 'avatar', p.name);
+  avatar.style.setProperty('--n', p.name.length);
 
   const force = el('div', 'force');
   const update = () => {
@@ -464,7 +499,7 @@ function buildRow(p) {
   });
   force.setAttribute('role', 'img');
   update();
-  row.append(who, level.el, gear.el, force);
+  row.append(avatar, level.el, gear.el, force);
   return row;
 }
 
@@ -517,6 +552,16 @@ function releaseWakeLock() {
 document.querySelectorAll('[data-t]').forEach((n) => { n.textContent = t(n.dataset.t); });
 document.querySelectorAll('[data-l]').forEach((n) => { n.setAttribute('aria-label', t(n.dataset.l)); });
 buildHelp();
+applyLook();
+darkPhone.addEventListener('change', applyLook);
+
+document.querySelectorAll('[data-look]').forEach((b) => {
+  b.addEventListener('click', () => $('look').showModal());
+});
+document.querySelectorAll('#look input').forEach((r) => {
+  r.checked = state[r.name] === r.value;
+  r.addEventListener('change', () => { state[r.name] = r.value; save(); applyLook(); });
+});
 
 $('less').addEventListener('click', () => { count--; renderFields(); });
 $('more').addEventListener('click', () => { count++; renderFields(); });
